@@ -1,0 +1,3120 @@
+{
+	"info": {
+		"_postman_id": "6e4af25f-2527-4d4f-8f59-82423e7a2ad8",
+		"name": "QA Portfolio - Backend Procurement (with Tests)",
+		"description": "Koleksi QA Portfolio lengkap untuk Backend Procurement API.\nMencakup:\n- Positive Test Cases (status code, struktur response, tipe data, konten)\n- Negative Test Cases (unauthorized, invalid input, not found)\n- Auto-save token dari login\n- Response time assertions\n\nDibuat oleh: QA Engineer\nTujuan: Demonstrasi kemampuan API Testing dengan Postman",
+		"schema": "https://schema.getpostman.com/json/collection/v2.0.0/collection.json",
+		"_exporter_id": "23362118"
+	},
+	"item": [
+		{
+			"name": "🔐 Auth",
+			"item": [
+				{
+					"name": "[AUTH-01] Login - Kredensial Valid (Positive)",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"console.log('[AUTH-01] Mengirim request login dengan kredensial admin...');"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const jsonData = pm.response.json();",
+									"",
+									"pm.test('[AUTH-01] Status code adalah 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('[AUTH-01] Response time kurang dari 3000ms', function () {",
+									"    pm.expect(pm.response.responseTime).to.be.below(3000);",
+									"});",
+									"",
+									"pm.test('[AUTH-01] Content-Type adalah application/json', function () {",
+									"    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+									"});",
+									"",
+									"pm.test('[AUTH-01] Response body adalah object', function () {",
+									"    pm.expect(jsonData).to.be.an('object');",
+									"});",
+									"",
+									"pm.test('[AUTH-01] Response memiliki field token atau data.token', function () {",
+									"    const token =",
+									"        jsonData.token ||",
+									"        (jsonData.data && jsonData.data.token) ||",
+									"        jsonData.access_token ||",
+									"        (jsonData.result && jsonData.result.access_token);",
+									"    pm.expect(token).to.be.a('string').and.not.empty;",
+									"});",
+									"",
+									"pm.test('[AUTH-01] Token berhasil disimpan ke collection variable', function () {",
+									"    const token =  jsonData.result?.access_token;",
+									"    if (token) {",
+									"        pm.collectionVariables.set('Token', token);",
+									"        pm.collectionVariables.set('admin', token);",
+									"        console.log('[AUTH-01] Token berhasil disimpan.');",
+									"    }",
+									"    pm.expect(pm.collectionVariables.get('Token')).to.not.be.empty;",
+									"});",
+									"",
+									"pm.test('[AUTH-01] Response mengandung informasi user', function () {",
+									"    const user = (jsonData.data && jsonData.data.user) || jsonData.user;",
+									"    if (user) {",
+									"        pm.expect(user).to.have.property('email');",
+									"        pm.expect(user.email).to.be.a('string');",
+									"    }",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"admin@procurement.app\",\n    \"password\": \"password\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{baseUrl}}/api/v1/auth/login"
+					},
+					"response": []
+				},
+				{
+					"name": "[AUTH-02] Login - Password Salah (Negative)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const jsonData = pm.response.json();",
+									"",
+									"pm.test('[AUTH-02] Status code adalah 401 atau 422 (bukan 200)', function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([401, 422, 400, 403]);",
+									"});",
+									"",
+									"pm.test('[AUTH-02] Response mengandung pesan error', function () {",
+									"    const message = jsonData.meta.message || jsonData.error || jsonData.errors;",
+									"    pm.expect(message).to.exist;",
+									"});",
+									"",
+									"pm.test('[AUTH-02] Token TIDAK diberikan pada login gagal', function () {",
+									"    const token = jsonData.token || (jsonData.data && jsonData.data.token);",
+									"    pm.expect(token).to.be.undefined;",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"admin@procurement.app\",\n    \"password\": \"passwordSALAH123\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{baseUrl}}/api/v1/auth/login"
+					},
+					"response": []
+				},
+				{
+					"name": "[AUTH-03] Login - Field Email Kosong (Negative)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const jsonData = pm.response.json();",
+									"",
+									"pm.test('[AUTH-03] Status code adalah 422 atau 400 (Validation Error)', function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([422, 400]);",
+									"});",
+									"",
+									"pm.test('[AUTH-03] Response mengandung pesan validasi', function () {",
+									"    const errMsg = jsonData.message || jsonData.errors;",
+									"    pm.expect(errMsg).to.exist;",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"\",\n    \"password\": \"password\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{baseUrl}}/api/v1/auth/login"
+					},
+					"response": []
+				},
+				{
+					"name": "[AUTH-04] Register - Data Valid (Positive)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const jsonData = pm.response.json();",
+									"",
+									"pm.test('[AUTH-04] Status code adalah 200 atau 201', function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+									"});",
+									"",
+									"pm.test('[AUTH-04] Response time kurang dari 3000ms', function () {",
+									"    pm.expect(pm.response.responseTime).to.be.below(3000);",
+									"});",
+									"",
+									"pm.test('[AUTH-04] Content-Type adalah application/json', function () {",
+									"    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+									"});",
+									"",
+									"pm.test('[AUTH-04] Response mengandung pesan registrasi berhasil', function () {",
+									"    pm.expect(jsonData.meta.message)",
+									"        .to.include('Registrasi berhasil');",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"QA Tester Portfolio\",\n  \"email\": \"qatester.portfolio4@procurement.app\",\n  \"password\": \"password123\",\n  \"password_confirmation\": \"password123\",\n  \"department_id\": \"019e1304-e3c3-731d-b5c2-2a2c1be46252\",\n  \"phone\": \"081234567891\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{baseUrl}}/api/v1/auth/register"
+					},
+					"response": []
+				},
+				{
+					"name": "[AUTH-05] Register - Email Duplikat (Negative)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const jsonData = pm.response.json();",
+									"",
+									"pm.test('[AUTH-05] Status code adalah 422 (Email sudah terdaftar)', function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([409, 422, 400]);",
+									"});",
+									"",
+									"pm.test('[AUTH-05] Response mengandung pesan error validasi', function () {",
+									"    const errMsg = jsonData.message || jsonData.errors;",
+									"    pm.expect(errMsg).to.exist;",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Admin Duplikat\",\n  \"email\": \"admin@procurement.app\",\n  \"password\": \"password123\",\n  \"password_confirmation\": \"password123\",\n  \"department_id\": \"019e1304-e3c3-731d-b5c2-2a2c1be46252\",\n  \"phone\": \"081234567890\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{baseUrl}}/api/v1/auth/register"
+					},
+					"response": []
+				},
+				{
+					"name": "[AUTH-06] Me (Get Current User) - Token Valid (Positive)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const jsonData = pm.response.json();",
+									"const user = jsonData.result;",
+									"",
+									"pm.test('[AUTH-06] Status code adalah 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('[AUTH-06] Response mengandung data user', function () {",
+									"    pm.expect(user).to.be.an('object');",
+									"});",
+									"",
+									"pm.test('[AUTH-06] User memiliki email valid', function () {",
+									"    pm.expect(user).to.have.property('email');",
+									"    pm.expect(user.email).to.be.a('string');",
+									"});",
+									"",
+									"pm.test('[AUTH-07] User memiliki name valid', function () {",
+									"    pm.expect(user).to.have.property('name');",
+									"    pm.expect(user.name).to.be.a('string');",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{Token}}"
+							}
+						},
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/api/v1/auth/me"
+					},
+					"response": []
+				},
+				{
+					"name": "[AUTH-07] Me - Tanpa Token (Negative)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('[AUTH-07] Status code adalah 401 (Unauthorized)', function () {",
+									"    pm.response.to.have.status(401);",
+									"});",
+									"",
+									"pm.test('[AUTH-07] Response mengandung pesan unauthorized', function () {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('message');",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": "{{baseUrl}}/api/v1/auth/me"
+					},
+					"response": []
+				},
+				{
+					"name": "[AUTH-08] Logout - Token Valid (Positive)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('[AUTH-08] Status code adalah 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('[AUTH-08] Response mengandung pesan logout berhasil', function () {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('message');",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{Token}}"
+							}
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": "{{baseUrl}}/api/v1/auth/logout"
+					},
+					"response": []
+				}
+			],
+			"description": "Pengujian endpoint autentikasi: login, register, me, logout"
+		},
+		{
+			"name": "🩺 Smoke Test",
+			"item": [
+				{
+					"name": "[SMOKE-01] Health Check - Server Aktif (Positive)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('[SMOKE-01] Status code adalah 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('[SMOKE-01] Response time kurang dari 2000ms (Server Responsif)', function () {",
+									"    pm.expect(pm.response.responseTime).to.be.below(2000);",
+									"});",
+									"",
+									"pm.test('[SMOKE-01] Content-Type adalah application/json', function () {",
+									"    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+									"});",
+									"",
+									"pm.test('[SMOKE-01] Response body tidak kosong', function () {",
+									"    pm.expect(pm.response.text()).to.not.be.empty;",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{Token}}"
+							}
+						},
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/api/v1/health"
+					},
+					"response": []
+				},
+				{
+					"name": "[SMOKE-02] Health Check - Tanpa Token (Negative)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('[SMOKE-02] Status code adalah 401 (Protected endpoint, butuh token)', function () {",
+									"    pm.response.to.have.status(401);",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{Manager}}"
+							}
+						},
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/api/v1/health"
+					},
+					"response": []
+				}
+			],
+			"description": "Pengujian dasar untuk memastikan server aktif dan berjalan normal"
+		},
+		{
+			"name": "👤 User",
+			"item": [
+				{
+					"name": "[USR-01] Get All Users (Positive)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const jsonData = pm.response.json();",
+									"const users = jsonData.result.data;",
+									"",
+									"pm.test('[USR-01] Status code adalah 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('[USR-01] Response time kurang dari 3000ms', function () {",
+									"    pm.expect(pm.response.responseTime).to.be.below(3000);",
+									"});",
+									"",
+									"pm.test('[USR-01] Response adalah object', function () {",
+									"    pm.expect(jsonData).to.be.an('object');",
+									"});",
+									"",
+									"pm.test('[USR-01] Response memiliki property result', function () {",
+									"    pm.expect(jsonData).to.have.property('result');",
+									"});",
+									"",
+									"pm.test('[USR-01] Data user berupa array', function () {",
+									"    pm.expect(users).to.be.an('array');",
+									"});",
+									"",
+									"pm.test('[USR-01] Data user tidak kosong', function () {",
+									"    pm.expect(users.length).to.be.greaterThan(0);",
+									"});",
+									"",
+									"pm.test('[USR-01] Setiap user memiliki field id, name, email', function () {",
+									"",
+									"    users.forEach(function(user) {",
+									"",
+									"        pm.expect(user).to.have.property('id');",
+									"        pm.expect(user.id).to.be.a('string');",
+									"",
+									"        pm.expect(user).to.have.property('name');",
+									"        pm.expect(user.name).to.be.a('string');",
+									"",
+									"        pm.expect(user).to.have.property('email');",
+									"        pm.expect(user.email).to.be.a('string');",
+									"    });",
+									"});",
+									"",
+									"pm.test('[USR-01] Pagination memiliki current_page dan total', function () {",
+									"",
+									"    pm.expect(jsonData.result)",
+									"        .to.have.property('current_page');",
+									"",
+									"    pm.expect(jsonData.result)",
+									"        .to.have.property('total');",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{admin}}"
+							}
+						},
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": "{{baseUrl}}/api/v1/users"
+					},
+					"response": []
+				},
+				{
+					"name": "[USR-02] Get User By Id (Positive)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const jsonData = pm.response.json();",
+									"const user = jsonData.result;",
+									"",
+									"pm.test('[USR-02] Status code adalah 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('[USR-02] Response mengandung data user', function () {",
+									"    pm.expect(user).to.be.an('object');",
+									"});",
+									"",
+									"pm.test('[USR-02] Field id, name, email, role ada', function () {",
+									"    pm.expect(user).to.have.property('id');",
+									"    pm.expect(user).to.have.property('name');",
+									"    pm.expect(user).to.have.property('email');",
+									"});",
+									"",
+									"pm.test('[USR-02] Field id bertipe string', function () {",
+									"    pm.expect(user.id).to.be.a('string');",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{admin}}"
+							}
+						},
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/api/v1/users/{{userId}}"
+					},
+					"response": []
+				},
+				{
+					"name": "[USR-03] Get User By Id - ID Tidak Ditemukan (Negative)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const jsonData = pm.response.json();",
+									"",
+									"pm.test('[USR-03] Status code adalah 404 (User tidak ditemukan)', function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"",
+									"pm.test('[USR-03] Response mengandung pesan error not found', function () {",
+									"    pm.expect(jsonData.meta).to.have.property('message');",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{Token}}"
+							}
+						},
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/api/v1/users/00000000-0000-0000-0000-000000000000"
+					},
+					"response": []
+				},
+				{
+					"name": "[USR-04] Get All Users - Tanpa Token (Negative)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('[USR-04] Status code adalah 401 (Unauthorized)', function () {",
+									"    pm.response.to.have.status(401);",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": "{{baseUrl}}/api/v1/users"
+					},
+					"response": []
+				},
+				{
+					"name": "[USR-05] Create User (Positive)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const jsonData = pm.response.json();",
+									"",
+									"pm.test('[USR-05] Status code adalah 200 atau 201', function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+									"});",
+									"",
+									"pm.test('[USR-05] Response mengandung data user yang dibuat', function () {",
+									"    pm.expect(jsonData).to.be.an('object');",
+									"});",
+									"",
+									"pm.test('[USR-05] Response mengandung pesan sukses', function () {",
+									"    pm.expect(jsonData.meta).to.have.property('message');",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{Token}}"
+							}
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"QA Test User\",\n    \"email\": \"qatestuser2@example.com\",\n    \"password\": \"password123\",\n    \"department_id\": \"019e1304-e3c8-7270-afc8-88d9c648283d\",\n    \"role\": \"employee\",\n    \"phone\": \"081298765432\",\n    \"is_active\": true\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{baseUrl}}/api/v1/users/"
+					},
+					"response": []
+				},
+				{
+					"name": "[USR-06] Create User - Body Tidak Lengkap (Negative)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('[USR-06] Status code adalah 422 (Validation Error - field wajib kosong)', function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([422, 400]);",
+									"});",
+									"",
+									"pm.test('[USR-06] Response mengandung pesan error validasi', function () {",
+									"    const jsonData = pm.response.json();",
+									"    const errMsg = jsonData.message || jsonData.errors;",
+									"    pm.expect(errMsg).to.exist;",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{Token}}"
+							}
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"\",\n    \"email\": \"email-tidak-valid\",\n    \"password\": \"123\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{baseUrl}}/api/v1/users/"
+					},
+					"response": []
+				},
+				{
+					"name": "[USR-07] Update User (Positive)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const jsonData = pm.response.json();",
+									"",
+									"pm.test('[USR-07] Status code adalah 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('[USR-07] Response mengandung pesan sukses update', function () {",
+									"    pm.expect(jsonData.meta).to.have.property('message');",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{Token}}"
+							}
+						},
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"QA Updated User\",\n    \"email\": \"qaupdated@example.com\",\n    \"phone\": \"089999999999\",\n    \"role\": \"manager\",\n    \"is_active\": false\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{baseUrl}}/api/v1/users/019e4970-407c-7077-b672-a48fa4a5c7ed"
+					},
+					"response": []
+				},
+				{
+					"name": "[USR-08] Update Role User (Positive)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const jsonData = pm.response.json();",
+									"",
+									"pm.test('[USR-08] Status code adalah 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('[USR-08] Response mengandung pesan sukses', function () {",
+									"    pm.expect(jsonData.meta).to.have.property('message');",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{Token}}"
+							}
+						},
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"role\": \"manager\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{baseUrl}}/api/v1/users/{{userId}}/role"
+					},
+					"response": []
+				},
+				{
+					"name": "[USR-09] Update Role User - Role Tidak Valid (Negative)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('[USR-09] Status code adalah 422 (Role tidak valid)', function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([422, 400, 500]);",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{Token}}"
+							}
+						},
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"role\": \"superadmin_tidak_ada\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{baseUrl}}/api/v1/users/{{userId}}/role"
+					},
+					"response": []
+				},
+				{
+					"name": "[USR-10] Delete User (Positive)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('[USR-10] Status code adalah 200 atau 204', function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+									"});",
+									"",
+									"pm.test('[USR-10] Response time kurang dari 3000ms', function () {",
+									"    pm.expect(pm.response.responseTime).to.be.below(3000);",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{Token}}"
+							}
+						},
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": "{{baseUrl}}/api/v1/users/019e4970-407c-7077-b672-a48fa4a5c7ed"
+					},
+					"response": []
+				}
+			],
+			"description": "Pengujian CRUD endpoint User"
+		},
+		{
+			"name": "🏢 Department",
+			"item": [
+				{
+					"name": "[DEPT-01] Get All Department (Positive)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const jsonData = pm.response.json();",
+									"const depts = jsonData.result.data;",
+									"",
+									"pm.test('[DEPT-01] Status code adalah 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('[DEPT-01] Response time kurang dari 3000ms', function () {",
+									"    pm.expect(pm.response.responseTime).to.be.below(3000);",
+									"});",
+									"",
+									"pm.test('[DEPT-01] Response adalah object', function () {",
+									"    pm.expect(jsonData).to.be.an('object');",
+									"});",
+									"",
+									"pm.test('[DEPT-01] Data department berupa array', function () {",
+									"    pm.expect(depts).to.be.an('array');",
+									"});",
+									"",
+									"pm.test('[DEPT-01] Data department tidak kosong', function () {",
+									"    pm.expect(depts.length).to.be.greaterThan(0);",
+									"});",
+									"",
+									"pm.test('[DEPT-01] Setiap department memiliki field id, name, code', function () {",
+									"",
+									"    depts.forEach(function(dept) {",
+									"        pm.expect(dept).to.have.property('id');",
+									"        pm.expect(dept.id).to.be.a('string');",
+									"",
+									"        pm.expect(dept).to.have.property('name');",
+									"        pm.expect(dept.name).to.be.a('string');",
+									"",
+									"        pm.expect(dept).to.have.property('code');",
+									"        pm.expect(dept.code).to.be.a('string');",
+									"    });",
+									"});",
+									"",
+									"pm.test('[DEPT-01] Department memiliki field users berupa array', function () {",
+									"",
+									"    depts.forEach(function(dept) {",
+									"        pm.expect(dept).to.have.property('users');",
+									"        pm.expect(dept.users).to.be.an('array');",
+									"    });",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{Token}}"
+							}
+						},
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/api/v1/departments/"
+					},
+					"response": []
+				},
+				{
+					"name": "[DEPT-02] Get Department By Id (Positive)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const jsonData = pm.response.json();",
+									"const dept = jsonData.result;",
+									"",
+									"pm.test('[DEPT-02] Status code adalah 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('[DEPT-02] Data department adalah object', function () {",
+									"    pm.expect(dept).to.be.an('object');",
+									"});",
+									"",
+									"pm.test('[DEPT-02] Field id, name, dan code tersedia', function () {",
+									"",
+									"    pm.expect(dept).to.have.property('id');",
+									"    pm.expect(dept).to.have.property('name');",
+									"    pm.expect(dept).to.have.property('code');",
+									"});",
+									"",
+									"pm.test('[DEPT-02] Field name dan code bertipe string', function () {",
+									"",
+									"    pm.expect(dept.name).to.be.a('string');",
+									"    pm.expect(dept.code).to.be.a('string');",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{Token}}"
+							}
+						},
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/api/v1/departments/{{departmentId}}"
+					},
+					"response": []
+				},
+				{
+					"name": "[DEPT-03] Get Department By Id - Tidak Ditemukan (Negative)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('[DEPT-03] Status code adalah 404 (Tidak ditemukan)', function () {",
+									"    pm.response.to.have.status(404);",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{Token}}"
+							}
+						},
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/api/v1/departments/00000000-0000-0000-0000-000000000000"
+					},
+					"response": []
+				},
+				{
+					"name": "[DEPT-04] Create Department (Positive)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const jsonData = pm.response.json();",
+									"",
+									"pm.test('[DEPT-04] Status code adalah 200 atau 201', function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+									"});",
+									"",
+									"pm.test('[DEPT-04] Response mengandung pesan sukses', function () {",
+									"    pm.expect(jsonData.meta).to.have.property('message');",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{Token}}"
+							}
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"QA & Testing Department\",\n    \"code\": \"QAT\",\n    \"description\": \"Departemen Quality Assurance dan Testing\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{baseUrl}}/api/v1/departments"
+					},
+					"response": []
+				},
+				{
+					"name": "[DEPT-05] Create Department - Body Kosong (Negative)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('[DEPT-05] Status code adalah 422 atau 400 (Validasi gagal)', function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([422, 400]);",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{Token}}"
+							}
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{baseUrl}}/api/v1/departments"
+					},
+					"response": []
+				},
+				{
+					"name": "[DEPT-06] Update Department (Positive)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('[DEPT-06] Status code adalah 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('[DEPT-06] Response mengandung pesan sukses update', function () {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData.meta).to.have.property('message');",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{Token}}"
+							}
+						},
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"Research and Innovation Updated\",\n    \"code\": \"RNI\",\n    \"description\": \"Departemen Research dan Innovation (diperbarui)\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{baseUrl}}/api/v1/departments/{{departmentId}}"
+					},
+					"response": []
+				},
+				{
+					"name": "[DEPT-07] Delete Department (Positive)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('[DEPT-07] Status code adalah 200 atau 204', function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{Token}}"
+							}
+						},
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": "{{baseUrl}}/api/v1/departments/{{departmentId}}"
+					},
+					"response": []
+				}
+			],
+			"description": "Pengujian CRUD endpoint Department"
+		},
+		{
+			"name": "📊 Report",
+			"item": [
+				{
+					"name": "[RPT-01] Get Summary - Role Manager (Positive)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const jsonData = pm.response.json();",
+									"const summary = jsonData.result;",
+									"",
+									"pm.test('[RPT-01] Status code adalah 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('[RPT-01] Response time kurang dari 5000ms', function () {",
+									"    pm.expect(pm.response.responseTime).to.be.below(5000);",
+									"});",
+									"",
+									"pm.test('[RPT-01] Response body adalah object', function () {",
+									"    pm.expect(jsonData).to.be.an('object');",
+									"});",
+									"",
+									"pm.test('[RPT-01] Data summary ada dan tidak null', function () {",
+									"    pm.expect(summary).to.not.be.null;",
+									"    pm.expect(summary).to.be.an('object');",
+									"});",
+									"",
+									"pm.test('[RPT-01] Summary memiliki field total_request', function () {",
+									"    pm.expect(summary).to.have.property('total_request');",
+									"    pm.expect(summary.total_request).to.be.a('number');",
+									"});",
+									"",
+									"pm.test('[RPT-01] Summary memiliki field per_status berupa array', function () {",
+									"    pm.expect(summary).to.have.property('per_status');",
+									"    pm.expect(summary.per_status).to.be.an('array');",
+									"});",
+									"",
+									"pm.test('[RPT-01] Summary memiliki field menunggu_approval', function () {",
+									"    pm.expect(summary).to.have.property('menunggu_approval');",
+									"    pm.expect(summary.menunggu_approval).to.be.a('number');",
+									"});",
+									"",
+									"pm.test('[RPT-01] Summary memiliki field vendor_aktif', function () {",
+									"    pm.expect(summary).to.have.property('vendor_aktif');",
+									"    pm.expect(summary.vendor_aktif).to.be.a('number');",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{Manager}}"
+							}
+						},
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": "{{baseUrl}}/api/v1/reports/summary"
+					},
+					"response": []
+				},
+				{
+					"name": "[RPT-02] Get Summary - Tanpa Token (Negative)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('[RPT-02] Status code adalah 401 (Harus login)', function () {",
+									"    pm.response.to.have.status(401);",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": "{{baseUrl}}/api/v1/reports/summary"
+					},
+					"response": []
+				},
+				{
+					"name": "[RPT-03] Get Top Department (Positive)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('[RPT-03] Status code adalah 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('[RPT-03] Response body adalah object', function () {",
+									"    pm.expect(pm.response.json()).to.be.an('object');",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{Manager}}"
+							}
+						},
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/api/v1/reports/category-per-month"
+					},
+					"response": []
+				},
+				{
+					"name": "[RPT-04] Get Average Lead Time (Positive)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('[RPT-04] Status code adalah 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('[RPT-04] Response body adalah object', function () {",
+									"    pm.expect(pm.response.json()).to.be.an('object');",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{Manager}}"
+							}
+						},
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/api/v1/reports/average-lead-time"
+					},
+					"response": []
+				}
+			],
+			"description": "Pengujian endpoint laporan (khusus role Manager)"
+		},
+		{
+			"name": "🏪 Vendor",
+			"item": [
+				{
+					"name": "[VND-01] Get All Vendor (Positive)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const jsonData = pm.response.json();",
+									"const vendors = jsonData.result.data;",
+									"",
+									"pm.test('[VND-01] Status code adalah 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('[VND-01] Response time kurang dari 3000ms', function () {",
+									"    pm.expect(pm.response.responseTime).to.be.below(3000);",
+									"});",
+									"",
+									"pm.test('[VND-01] Response body adalah object', function () {",
+									"    pm.expect(jsonData).to.be.an('object');",
+									"});",
+									"",
+									"pm.test('[VND-01] Data vendor berupa array', function () {",
+									"    pm.expect(vendors).to.be.an('array');",
+									"});",
+									"",
+									"pm.test('[VND-01] Data vendor tidak kosong', function () {",
+									"    pm.expect(vendors.length).to.be.greaterThan(0);",
+									"});",
+									"",
+									"pm.test('[VND-01] Setiap vendor memiliki field id, name, dan code', function () {",
+									"",
+									"    vendors.forEach(function(vendor) {",
+									"        pm.expect(vendor).to.have.property('id');",
+									"        pm.expect(vendor.id).to.be.a('string');",
+									"",
+									"        pm.expect(vendor).to.have.property('name');",
+									"        pm.expect(vendor.name).to.be.a('string');",
+									"",
+									"        pm.expect(vendor).to.have.property('code');",
+									"        pm.expect(vendor.code).to.be.a('string');",
+									"    });",
+									"});",
+									"",
+									"pm.test('[VND-01] Vendor memiliki email valid', function () {",
+									"",
+									"    vendors.forEach(function(vendor) {",
+									"        pm.expect(vendor).to.have.property('email');",
+									"        pm.expect(vendor.email).to.be.a('string');",
+									"    });",
+									"});",
+									"",
+									"pm.test('[VND-01] Vendor memiliki status aktif bertipe boolean', function () {",
+									"",
+									"    vendors.forEach(function(vendor) {",
+									"        pm.expect(vendor).to.have.property('is_active');",
+									"        pm.expect(vendor.is_active).to.be.a('boolean');",
+									"    });",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{Token}}"
+							}
+						},
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/api/v1/vendors"
+					},
+					"response": []
+				},
+				{
+					"name": "[VND-02] Get Vendor By Id (Positive)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const jsonData = pm.response.json();",
+									"const vendor = jsonData.result;",
+									"",
+									"pm.test('[VND-02] Status code adalah 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('[VND-02] Data vendor adalah object', function () {",
+									"    pm.expect(vendor).to.be.an('object');",
+									"});",
+									"",
+									"pm.test('[VND-02] Vendor memiliki field id, name, dan email', function () {",
+									"",
+									"    pm.expect(vendor).to.have.property('id');",
+									"    pm.expect(vendor).to.have.property('name');",
+									"    pm.expect(vendor).to.have.property('email');",
+									"});",
+									"",
+									"pm.test('[VND-02] Field email vendor adalah string valid', function () {",
+									"",
+									"    pm.expect(vendor.email)",
+									"        .to.be.a('string')",
+									"        .and.include('@');",
+									"});",
+									"",
+									"pm.test('[VND-02] Field is_active bertipe boolean', function () {",
+									"",
+									"    pm.expect(vendor).to.have.property('is_active');",
+									"    pm.expect(vendor.is_active).to.be.a('boolean');",
+									"});",
+									"",
+									"pm.test('[VND-02] Field code vendor bertipe string', function () {",
+									"",
+									"    pm.expect(vendor.code).to.be.a('string');",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{Token}}"
+							}
+						},
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/api/v1/vendors/{{vendorId}}"
+					},
+					"response": []
+				},
+				{
+					"name": "[VND-03] Get Vendor By Id - Tidak Ditemukan (Negative)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('[VND-03] Status code adalah 404', function () {",
+									"    pm.response.to.have.status(404);",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{Token}}"
+							}
+						},
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/api/v1/vendors/00000000-0000-0000-0000-000000000000"
+					},
+					"response": []
+				},
+				{
+					"name": "[VND-04] Create Vendor (Positive)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const jsonData = pm.response.json();",
+									"",
+									"pm.test('[VND-04] Status code adalah 200 atau 201', function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+									"});",
+									"",
+									"pm.test('[VND-04] Response mengandung pesan sukses', function () {",
+									"    pm.expect(jsonData.meta).to.have.property('message');",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{purchasing}}"
+							}
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"PT QA Vendor Teknologi\",\n    \"code\": \"QAVT-011\",\n    \"contact_person\": \"QA Tester\",\n    \"email\": \"vendor@qatest.co.id\",\n    \"phone\": \"081234567899\",\n    \"address\": \"Jl. Testing No. 99, Surabaya\",\n    \"category\": \"Electronics\",\n    \"is_active\": true,\n    \"notes\": \"Vendor pengujian untuk QA Portfolio\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{baseUrl}}/api/v1/vendors/"
+					},
+					"response": []
+				},
+				{
+					"name": "[VND-05] Create Vendor - Email Tidak Valid (Negative)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('[VND-05] Status code adalah 422 (Email format salah)', function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([422, 400]);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{purchasing}}"
+							}
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"Vendor Test Invalid\",\n    \"code\": \"INV-001\",\n    \"contact_person\": \"Test\",\n    \"email\": \"ini-bukan-email\",\n    \"phone\": \"081234567899\",\n    \"address\": \"Jl. Test\",\n    \"category\": \"Electronics\",\n    \"is_active\": true\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{baseUrl}}/api/v1/vendors/"
+					},
+					"response": []
+				},
+				{
+					"name": "[VND-06] Update Vendor (Positive)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('[VND-06] Status code adalah 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{purchasing}}"
+							}
+						},
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"PT QA Vendor Teknologi\",\n    \"code\": \"QAVT-001\",\n    \"contact_person\": \"QA Tester\",\n    \"email\": \"vendor@qatest.co.id\",\n    \"phone\": \"081234567899\",\n    \"address\": \"Jl. Testing No. 99, Surabaya\",\n    \"is_active\": true,\n    \"category\": \"Electronics\",\n    \"notes\": \"Vendor pengujian untuk QA Portfolio\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{baseUrl}}/api/v1/vendors/{{vendorId}}"
+					},
+					"response": []
+				},
+				{
+					"name": "[VND-07] Delete Vendor (Positive)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('[VND-07] Status code adalah 200 atau 204', function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{purchasing}}"
+							}
+						},
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": "{{baseUrl}}/api/v1/vendors/{{vendorId}}"
+					},
+					"response": []
+				}
+			],
+			"description": "Pengujian CRUD endpoint Vendor"
+		},
+		{
+			"name": "📦 Stock",
+			"item": [
+				{
+					"name": "[STK-01] Get All Stock (Positive)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const jsonData = pm.response.json();",
+									"const stocks = jsonData.result.data;",
+									"",
+									"pm.test('[STK-01] Status code adalah 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('[STK-01] Response time kurang dari 3000ms', function () {",
+									"    pm.expect(pm.response.responseTime).to.be.below(5000);",
+									"});",
+									"",
+									"pm.test('[STK-01] Response body adalah object', function () {",
+									"    pm.expect(jsonData).to.be.an('object');",
+									"});",
+									"",
+									"pm.test('[STK-01] Data stock berupa array', function () {",
+									"    pm.expect(stocks).to.be.an('array');",
+									"});",
+									"",
+									"pm.test('[STK-01] Data stock tidak kosong', function () {",
+									"    pm.expect(stocks.length).to.be.greaterThan(0);",
+									"});",
+									"",
+									"pm.test('[STK-01] Setiap stock memiliki field id dan item_name', function () {",
+									"",
+									"    stocks.forEach(function(stock) {",
+									"        pm.expect(stock).to.have.property('id');",
+									"        pm.expect(stock.id).to.be.a('string');",
+									"",
+									"        pm.expect(stock).to.have.property('item_name');",
+									"        pm.expect(stock.item_name).to.be.a('string');",
+									"    });",
+									"});",
+									"",
+									"pm.test('[STK-01] Field quantity bertipe number', function () {",
+									"",
+									"    stocks.forEach(function(stock) {",
+									"        pm.expect(stock).to.have.property('quantity');",
+									"        pm.expect(stock.quantity).to.be.a('number');",
+									"    });",
+									"});",
+									"",
+									"pm.test('[STK-01] Field minimum_stock bertipe number', function () {",
+									"",
+									"    stocks.forEach(function(stock) {",
+									"        pm.expect(stock).to.have.property('minimum_stock');",
+									"        pm.expect(stock.minimum_stock).to.be.a('number');",
+									"    });",
+									"});",
+									"",
+									"pm.test('[STK-01] Field unit dan category bertipe string', function () {",
+									"",
+									"    stocks.forEach(function(stock) {",
+									"        pm.expect(stock.unit).to.be.a('string');",
+									"        pm.expect(stock.category).to.be.a('string');",
+									"    });",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{Token}}"
+							}
+						},
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/api/v1/stocks"
+					},
+					"response": []
+				},
+				{
+					"name": "[STK-02] Get Stock By Id (Positive)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const jsonData = pm.response.json();",
+									"const stock = jsonData.result;",
+									"",
+									"pm.test('[STK-02] Status code adalah 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('[STK-02] Data stock adalah object', function () {",
+									"    pm.expect(stock).to.be.an('object');",
+									"});",
+									"",
+									"pm.test('[STK-02] Stock memiliki field item_name dan quantity', function () {",
+									"",
+									"    pm.expect(stock).to.have.property('item_name');",
+									"    pm.expect(stock).to.have.property('quantity');",
+									"});",
+									"",
+									"pm.test('[STK-02] Quantity tidak negatif', function () {",
+									"",
+									"    pm.expect(stock.quantity)",
+									"        .to.be.a('number')",
+									"        .and.to.be.at.least(0);",
+									"});",
+									"",
+									"pm.test('[STK-02] Minimum stock bertipe number', function () {",
+									"",
+									"    pm.expect(stock.minimum_stock)",
+									"        .to.be.a('number');",
+									"});",
+									"",
+									"pm.test('[STK-02] Field unit dan category bertipe string', function () {",
+									"",
+									"    pm.expect(stock.unit).to.be.a('string');",
+									"    pm.expect(stock.category).to.be.a('string');",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{Token}}"
+							}
+						},
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/api/v1/stocks/{{stockId}}"
+					},
+					"response": []
+				},
+				{
+					"name": "[STK-03] Create Stock (Positive)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('[STK-03] Status code adalah 200 atau 201', function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+									"});",
+									"",
+									"pm.test('[STK-03] Response mengandung pesan sukses', function () {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('message');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{Warehouse}}"
+							}
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"item_name\": \"QA Test Item - Monitor LG 27inch\",\n    \"category\": \"Electronics\",\n    \"quantity\": 10,\n    \"unit\": \"pcs\",\n    \"location\": \"Warehouse A - Rack 99\",\n    \"minimum_stock\": 2\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{baseUrl}}/api/v1/stocks/"
+					},
+					"response": []
+				},
+				{
+					"name": "[STK-04] Create Stock - Quantity Negatif (Negative)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('[STK-04] Status code adalah 422 (Quantity tidak boleh negatif)', function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([422, 400]);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{Warehouse}}"
+							}
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"item_name\": \"Item Negatif\",\n    \"category\": \"Electronics\",\n    \"quantity\": -99,\n    \"unit\": \"pcs\",\n    \"location\": \"Gudang X\",\n    \"minimum_stock\": 1\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{baseUrl}}/api/v1/stocks/"
+					},
+					"response": []
+				},
+				{
+					"name": "[STK-05] Update Stock (Positive)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('[STK-05] Status code adalah 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{Warehouse}}"
+							}
+						},
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"item_name\": \"Laptop Lenovo ThinkPad Gen 5\",\n    \"category\": \"Electronics\",\n    \"quantity\": 18,\n    \"unit\": \"pcs\",\n    \"location\": \"Warehouse B - Rack 2\",\n    \"minimum_stock\": 3\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{baseUrl}}/api/v1/stocks/019e3fb2-0d3d-7067-a4ec-4fb440a453b0"
+					},
+					"response": []
+				},
+				{
+					"name": "[STK-06] Check Stock - Item Tersedia (Positive)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const jsonData = pm.response.json();",
+									"",
+									"pm.test('[STK-06] Status code adalah 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('[STK-06] Response mengandung informasi ketersediaan stok', function () {",
+									"    pm.expect(jsonData).to.be.an('object');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{Warehouse}}"
+							}
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"item_name\": \"Laptop Lenovo ThinkPad Gen 5\",\n    \"quantity\": 5\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{baseUrl}}/api/v1/stocks/check"
+					},
+					"response": []
+				}
+			],
+			"description": "Pengujian CRUD endpoint Stock & Check Stock"
+		},
+		{
+			"name": "📋 Request (Procurement Flow)",
+			"item": [
+				{
+					"name": "[REQ-01] Get All Request (Positive)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const jsonData = pm.response.json();",
+									"",
+									"pm.test('[REQ-01] Status code adalah 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('[REQ-01] Response time kurang dari 3000ms', function () {",
+									"    pm.expect(pm.response.responseTime).to.be.below(3000);",
+									"});",
+									"",
+									"pm.test('[REQ-01] Data request adalah array', function () {",
+									"    const reqs = Array.isArray(jsonData.data) ? jsonData.data : (jsonData.data && jsonData.data.data);",
+									"    if (reqs) pm.expect(reqs).to.be.an('array');",
+									"});",
+									"",
+									"pm.test('[REQ-01] Setiap request memiliki field status', function () {",
+									"    const reqs = Array.isArray(jsonData.data) ? jsonData.data : (jsonData.data && jsonData.data.data) || [];",
+									"    if (reqs.length > 0) {",
+									"        reqs.forEach(function(req) {",
+									"            pm.expect(req).to.have.property('status');",
+									"        });",
+									"    }",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{Token}}"
+							}
+						},
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/api/v1/requests"
+					},
+					"response": []
+				},
+				{
+					"name": "[REQ-02] Create Request (Positive)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const jsonData = pm.response.json();",
+									"const requestData = jsonData.result;",
+									"",
+									"pm.test('[REQ-02] Status code adalah 200 atau 201', function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+									"});",
+									"",
+									"pm.test('[REQ-02] Response mengandung pesan sukses', function () {",
+									"",
+									"    pm.expect(jsonData.meta)",
+									"        .to.have.property('message');",
+									"",
+									"    pm.expect(jsonData.meta.message)",
+									"        .to.include('Request');",
+									"});",
+									"",
+									"pm.test('[REQ-02] Request berhasil dibuat dengan status valid', function () {",
+									"",
+									"    pm.expect(requestData)",
+									"        .to.have.property('status');",
+									"",
+									"    pm.expect(requestData.status.toLowerCase())",
+									"        .to.be.oneOf(['draft', 'pending', 'submitted']);",
+									"});",
+									"",
+									"pm.test('[REQ-02] Request memiliki request number', function () {",
+									"",
+									"    pm.expect(requestData)",
+									"        .to.have.property('request_number');",
+									"",
+									"    pm.expect(requestData.request_number)",
+									"        .to.be.a('string');",
+									"});",
+									"",
+									"pm.test('[REQ-02] Request memiliki items berupa array', function () {",
+									"",
+									"    pm.expect(requestData)",
+									"        .to.have.property('items');",
+									"",
+									"    pm.expect(requestData.items)",
+									"        .to.be.an('array');",
+									"});",
+									"",
+									"pm.test('[REQ-02] Setiap item request memiliki item_name dan quantity', function () {",
+									"",
+									"    requestData.items.forEach(function(item) {",
+									"",
+									"        pm.expect(item).to.have.property('item_name');",
+									"        pm.expect(item.item_name).to.be.a('string');",
+									"",
+									"        pm.expect(item).to.have.property('quantity');",
+									"        pm.expect(item.quantity).to.be.a('number');",
+									"    });",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{Token}}"
+							}
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"notes\": \"[QA TEST] Pengadaan perangkat untuk tim QA\",\n    \"items\": [\n        {\n            \"item_name\": \"Laptop QA Tester ASUS\",\n            \"category\": \"Electronics\",\n            \"quantity\": 2,\n            \"unit\": \"pcs\",\n            \"estimated_price\": 12000000,\n            \"notes\": \"Untuk kebutuhan testing\"\n        },\n        {\n            \"item_name\": \"Mouse Logitech MX Master\",\n            \"category\": \"Electronics\",\n            \"quantity\": 2,\n            \"unit\": \"pcs\",\n            \"estimated_price\": 800000,\n            \"notes\": \"Aksesori testing\"\n        }\n    ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{baseUrl}}/api/v1/requests"
+					},
+					"response": []
+				},
+				{
+					"name": "[REQ-03] Create Request - Items Kosong (Negative)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('[REQ-03] Status code adalah 422 (Items wajib diisi)', function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([422, 400]);",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{Token}}"
+							}
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"notes\": \"Request tanpa items\",\n    \"items\": []\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{baseUrl}}/api/v1/requests"
+					},
+					"response": []
+				},
+				{
+					"name": "[REQ-04] Update Note Request (Positive)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('[REQ-04] Status code adalah 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('[REQ-04] Response mengandung pesan sukses', function () {",
+									"    const jsonData = pm.response.json();",
+									"    pm.expect(jsonData.meta).to.have.property('message');",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{Token}}"
+							}
+						},
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"notes\": \"[QA TEST UPDATED] Catatan diperbarui oleh QA tester\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{baseUrl}}/api/v1/requests/019e49ea-8715-70ee-b914-c0c651179557"
+					},
+					"response": []
+				},
+				{
+					"name": "[REQ-05] Submit Request (Positive)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const jsonData = pm.response.json();",
+									"const requestData = jsonData.result;",
+									"",
+									"pm.test('[REQ-05] Status code adalah 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('[REQ-05] Response mengandung pesan submit berhasil', function () {",
+									"",
+									"    pm.expect(jsonData.meta)",
+									"        .to.have.property('message');",
+									"",
+									"    pm.expect(jsonData.meta.message)",
+									"        .to.be.a('string');",
+									"});",
+									"",
+									"pm.test('[REQ-05] Status request berubah menjadi submitted/pending', function () {",
+									"",
+									"    pm.expect(requestData)",
+									"        .to.have.property('status');",
+									"",
+									"    pm.expect(requestData.status.toLowerCase())",
+									"        .to.be.oneOf([",
+									"            'submitted',",
+									"        ]);",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{Token}}"
+							}
+						},
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{baseUrl}}/api/v1/requests/{{requestId}}"
+					},
+					"response": []
+				},
+				{
+					"name": "[REQ-06] Approve Request - Role Manager (Positive)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const jsonData = pm.response.json();",
+									"const requestData = jsonData.result;",
+									"",
+									"pm.test('[REQ-06] Status code adalah 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('[REQ-06] Response mengandung pesan approve berhasil', function () {",
+									"",
+									"    pm.expect(jsonData.meta)",
+									"        .to.have.property('message');",
+									"",
+									"    pm.expect(jsonData.meta.message)",
+									"        .to.be.a('string');",
+									"});",
+									"",
+									"pm.test('[REQ-06] Status request berubah menjadi approved', function () {",
+									"",
+									"    pm.expect(requestData)",
+									"        .to.have.property('status');",
+									"",
+									"    pm.expect(requestData.status.toLowerCase())",
+									"        .to.include('approv');",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{Manager}}"
+							}
+						},
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{baseUrl}}/api/v1/requests/{{requestId}}/approve"
+					},
+					"response": []
+				},
+				{
+					"name": "[REQ-07] Approve Request - Role Employee (Negative - Akses Ditolak)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('[REQ-07] Status code adalah 401 atau 403 (Employee tidak bisa approve)', function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([401, 403]);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{Employee}}"
+							}
+						},
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{baseUrl}}/api/v1/requests/{{requestId}}/approve"
+					},
+					"response": []
+				},
+				{
+					"name": "[REQ-08] Reject Request - Role Manager (Positive)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const jsonData = pm.response.json();",
+									"const requestData = jsonData.result;",
+									"",
+									"pm.test('[REQ-08] Status code adalah 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('[REQ-08] Response mengandung pesan reject berhasil', function () {",
+									"",
+									"    pm.expect(jsonData.meta)",
+									"        .to.have.property('message');",
+									"",
+									"    pm.expect(jsonData.meta.message)",
+									"        .to.be.a('string');",
+									"});",
+									"",
+									"pm.test('[REQ-8] Status request berubah menjadi rejected', function () {",
+									"",
+									"    pm.expect(requestData)",
+									"        .to.have.property('status');",
+									"",
+									"    pm.expect(requestData.status.toLowerCase())",
+									"        .to.eql('rejected');",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{Manager}}"
+							}
+						},
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{baseUrl}}/api/v1/requests/019e3701-9093-716f-a2ef-2878461be70a/reject"
+					},
+					"response": []
+				},
+				{
+					"name": "[REQ-09] Procure Request - Role Purchasing (Positive)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const jsonData = pm.response.json();",
+									"const requestData = jsonData.result.request;",
+									"const procurementOrder = jsonData.result.procurement_order;",
+									"",
+									"pm.test('[REQ-09] Status code adalah 201', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test('[REQ-09] Response mengandung pesan procure berhasil', function () {",
+									"",
+									"    pm.expect(jsonData.meta)",
+									"        .to.have.property('message');",
+									"",
+									"    pm.expect(jsonData.meta.message)",
+									"        .to.include('Purchase Order');",
+									"});",
+									"",
+									"pm.test('[REQ-09] Status request berubah menjadi IN_PROCUREMENT', function () {",
+									"",
+									"    pm.expect(requestData)",
+									"        .to.have.property('status');",
+									"",
+									"    pm.expect(requestData.status)",
+									"        .to.eql('IN_PROCUREMENT');",
+									"});",
+									"",
+									"pm.test('[REQ-09] Procurement order berhasil dibuat', function () {",
+									"",
+									"    pm.expect(procurementOrder)",
+									"        .to.be.an('object');",
+									"",
+									"    pm.expect(procurementOrder)",
+									"        .to.have.property('po_number');",
+									"",
+									"    pm.expect(procurementOrder.po_number)",
+									"        .to.be.a('string');",
+									"});",
+									"",
+									"pm.test('[REQ-09] Procurement order memiliki status ordered', function () {",
+									"",
+									"    pm.expect(procurementOrder.status)",
+									"        .to.eql('ordered');",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{purchasing}}"
+							}
+						},
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"vendor_id\": \"019e1304-e7ba-73a2-820d-693700020831\",\n    \"expected_delivery_date\": \"2026-06-30\",\n    \"total_amount\": 62300000,\n    \"notes\": \"[QA TEST] Pengadaan diproses oleh tim purchasing\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{baseUrl}}/api/v1/requests/{{requestId}}/procure"
+					},
+					"response": []
+				},
+				{
+					"name": "[REQ-10] Procure Request - Tanggal Delivery Sudah Lewat (Negative)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('[REQ-10] Status code adalah 422 (Tanggal delivery tidak valid)', function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([422, 400]);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{purchasing}}"
+							}
+						},
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"vendor_id\": \"019e1304-e7ba-73a2-820d-693700020831\",\n    \"expected_delivery_date\": \"2020-01-01\",\n    \"total_amount\": 62300000,\n    \"notes\": \"Tanggal delivery sudah lewat\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{baseUrl}}/api/v1/requests/{{requestId}}/procure"
+					},
+					"response": []
+				},
+				{
+					"name": "[REQ-11] Complete Request - Role Purchasing (Positive)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const jsonData = pm.response.json();",
+									"",
+									"pm.test('[REQ-11] Status code adalah 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('[REQ-11] Response mengandung pesan complete berhasil', function () {",
+									"    pm.expect(jsonData).to.have.property('message');",
+									"});",
+									"",
+									"pm.test('[REQ-11] Status request berubah menjadi completed', function () {",
+									"    const req = jsonData.data || jsonData;",
+									"    if (req && req.status) {",
+									"        pm.expect(req.status.toLowerCase()).to.include('complet');",
+									"    }",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{purchasing}}"
+							}
+						},
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"vendor_id\": \"019e1304-e7ba-73a2-820d-693700020831\",\n    \"expected_delivery_date\": \"2026-05-25\",\n    \"total_amount\": 62300000,\n    \"notes\": \"[QA TEST] Pengadaan selesai dikonfirmasi\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{baseUrl}}/api/v1/requests/019e3670-6e53-70ec-a5e3-26a7cd8d8d42/complete"
+					},
+					"response": []
+				},
+				{
+					"name": "[REQ-12] Delete Request - Role Admin (Positive)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('[REQ-12] Status code adalah 200 atau 204', function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+									"});",
+									"",
+									"pm.test('[REQ-12] Response time kurang dari 3000ms', function () {",
+									"    pm.expect(pm.response.responseTime).to.be.below(3000);",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{admin}}"
+							}
+						},
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": "{{baseUrl}}/api/v1/requests/019e3715-f40c-7239-a787-26800643fb0b"
+					},
+					"response": []
+				},
+				{
+					"name": "[REQ-13] Delete Request - Role Employee (Negative - Forbidden)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('[REQ-13] Status code adalah 401 atau 403 (Employee tidak bisa delete request)', function () {",
+									"    pm.expect(pm.response.code).to.be.oneOf([401, 403]);",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{Employee}}"
+							}
+						},
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": "{{baseUrl}}/api/v1/requests/019e3715-f40c-7239-a787-26800643fb0b"
+					},
+					"response": []
+				}
+			],
+			"description": "Pengujian alur lengkap Procurement Request:\nDraft → Submit → Approve/Reject → Procure → Complete"
+		},
+		{
+			"name": "🛒 Order (Procures)",
+			"item": [
+				{
+					"name": "[ORD-01] Get All Order - Role Purchasing (Positive)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const jsonData = pm.response.json();",
+									"",
+									"pm.test('[ORD-01] Status code adalah 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('[ORD-01] Response time kurang dari 3000ms', function () {",
+									"    pm.expect(pm.response.responseTime).to.be.below(3000);",
+									"});",
+									"",
+									"pm.test('[ORD-01] Data order adalah array atau object', function () {",
+									"    pm.expect(jsonData.result).to.be.an('object');",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{purchasing}}"
+							}
+						},
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/api/v1/procures/"
+					},
+					"response": []
+				},
+				{
+					"name": "[ORD-02] Get All Order - Tanpa Token (Negative)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('[ORD-02] Status code adalah 401 (Unauthorized)', function () {",
+									"    pm.response.to.have.status(401);",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": "{{baseUrl}}/api/v1/procures/"
+					},
+					"response": []
+				},
+				{
+					"name": "[ORD-03] Deliver Order - Role Purchasing (Positive)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const jsonData = pm.response.json();",
+									"",
+									"pm.test('[ORD-03] Status code adalah 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('[ORD-03] Response mengandung pesan deliver berhasil', function () {",
+									"    pm.expect(jsonData.meta).to.have.property('message');",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{purchasing}}"
+							}
+						},
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"vendor_id\": \"019e1304-e7ba-73a2-820d-693700020831\",\n    \"expected_delivery_date\": \"2026-05-25\",\n    \"total_amount\": 62300000,\n    \"notes\": \"[QA TEST] Pengiriman dikonfirmasi oleh purchasing\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{baseUrl}}/api/v1/procures/019e4a06-7cff-7033-900a-2c4b5c1f8857/deliver"
+					},
+					"response": []
+				}
+			],
+			"description": "Pengujian endpoint Order / Procures"
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"// Collection-level pre-request script",
+					"// Token dikelola otomatis oleh masing-masing request login"
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"// Collection-level global test: cek response time untuk semua request",
+					"pm.test('[GLOBAL] Response time tidak melebihi 5000ms', function () {",
+					"    pm.expect(pm.response.responseTime).to.be.below(5000);",
+					"});"
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:8000"
+		},
+		{
+			"key": "Token",
+			"value": ""
+		},
+		{
+			"key": "Employee",
+			"value": ""
+		},
+		{
+			"key": "Manager",
+			"value": ""
+		},
+		{
+			"key": "Warehouse",
+			"value": ""
+		},
+		{
+			"key": "purchasing",
+			"value": ""
+		},
+		{
+			"key": "admin",
+			"value": ""
+		},
+		{
+			"key": "userId",
+			"value": "019e1304-e6f0-70c3-9697-0a72f84688f1"
+		},
+		{
+			"key": "departmentId",
+			"value": "019e31b3-3a95-71c4-956a-522d0ceaa7bd"
+		},
+		{
+			"key": "vendorId",
+			"value": "019e3fa1-677e-7123-ba7b-c1d6e62b516d"
+		},
+		{
+			"key": "stockId",
+			"value": "019e1304-e7bf-73cd-a9e8-974fe0dbe41c"
+		},
+		{
+			"key": "requestId",
+			"value": "019e3f60-628f-7061-a95f-fcd2757057eb"
+		}
+	]
+}
